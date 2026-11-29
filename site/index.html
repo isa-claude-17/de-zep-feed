@@ -145,6 +145,7 @@ const THEMA = {
   schaatsen:  { base:"#071a2c", g1:"#5fe0ff", g2:"#1569a8", acc:"#8fe6ff", lijn:"rgba(150,225,255,.30)", tekening:"ijsbaan" },
   wielrennen: { base:"#1a1305", g1:"#ffd23f", g2:"#c8670f", acc:"#ffd56b", lijn:"rgba(255,214,110,.28)", tekening:"col" },
   voetbal:    { base:"#05200f", g1:"#3fe07d", g2:"#0d7a3e", acc:"#7ef0a6", lijn:"rgba(160,255,190,.28)", tekening:"veld" },
+  f1:         { base:"#1c0b03", g1:"#ff7a1a", g2:"#b3330a", acc:"#ffa968", lijn:"rgba(255,172,112,.30)", tekening:"circuit" },
   nieuws:     { base:"#1b0a0e", g1:"#ff5a5f", g2:"#8e1b2a", acc:"#ff9a9d", lijn:"rgba(255,170,175,.24)", tekening:"krant" },
   nasa:       { base:"#08061c", g1:"#8b6bff", g2:"#33198f", acc:"#bba8ff", lijn:"rgba(200,185,255,.34)", tekening:"heelal" },
   uitspraak:  { base:"#1d0a16", g1:"#ff9b6b", g2:"#a3245a", acc:"#ffbf9c", lijn:"rgba(255,190,170,.24)", tekening:"citaat" },
@@ -155,7 +156,7 @@ const THEMA = {
   overleden:  { base:"#0d1018", g1:"#6f7fa6", g2:"#2e3856", acc:"#c3cde6", lijn:"rgba(200,212,240,.26)", tekening:"kaars" },
   _standaard: { base:"#0f1c2e", g1:"#f2b84b", g2:"#7a4f12", acc:"#f2b84b", lijn:"rgba(242,184,75,.15)", tekening:"krant" }
 };
-const BRON = { schaatsen:"NOS", wielrennen:"NOS", voetbal:"NOS", nieuws:"NOS", nasa:"nasa.gov", speld:"speld.nl" };
+const BRON = { schaatsen:"NOS", wielrennen:"NOS", voetbal:"NOS", f1:"NOS", nieuws:"NOS", nasa:"nasa.gov", speld:"speld.nl" };
 
 /* ── tekeningen over het hele scherm (480 x 320) ── */
 const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(42);   // vaste 'toeval' zodat sterren niet verspringen
@@ -177,6 +178,31 @@ function tekening(naam) {
           <path d="M86 132a36 36 0 0 1 0 56"/><path d="M394 132a36 36 0 0 0 0 56"/>
           <rect x="12" y="140" width="8" height="40"/><rect x="460" y="140" width="8" height="40"/>
           <path d="M20 30a8 8 0 0 0 8-8M452 22a8 8 0 0 0 8 8M20 290a8 8 0 0 1 8 8M452 298a8 8 0 0 1 8-8"/>
+        </g>`);
+    }
+    case "circuit": {
+      // een racecircuit van boven, over het hele scherm (ook door de band): baan met kerbs,
+      // start/finish met geblokte strook, startvakken, sectorborden en een auto
+      const baan = "M58 260 L58 99 Q58 26 108 26 L196 26 Q226 26 240 58 L252 90 Q264 123 296 123 L340 123 Q372 123 386 88 L398 56 Q410 26 442 32 Q470 41 468 86 L462 247 Q460 292 420 292 L104 292 Q58 292 58 260 Z";
+      const geblokt = Array.from({ length: 12 }, (_, i) => { const r = Math.floor(i / 4), c = i % 4; return (r + c) % 2 ? "" : `<rect x="${330 + c * 6}" y="${283 + r * 6}" width="6" height="6" fill="currentColor" stroke="none"/>`; }).join("");
+      const vakken = [196, 232, 268].map((x, i) => `<rect x="${x}" y="${i % 2 ? 284 : 292}" width="16" height="8" stroke-width="1.6"/>`).join("");
+      return svg(`
+        <path d="${baan}" stroke-width="22" opacity=".2" stroke-linejoin="round"/>
+        <path d="${baan}" stroke-width="26" stroke-dasharray="3 9" opacity=".5" stroke-linejoin="round"/>
+        <path d="${baan}" stroke-width="2" stroke-dasharray="12 10" stroke-linejoin="round"/>
+        ${geblokt}${vakken}
+        <g stroke-width="2"><line x1="44" y1="182" x2="72" y2="182"/><line x1="320" y1="110" x2="320" y2="136"/><line x1="448" y1="170" x2="476" y2="170"/></g>
+        <g font-family="system-ui" font-size="10" font-weight="700" fill="currentColor" stroke="none">
+          <text x="80" y="196">S1</text><text x="326" y="152">S2</text><text x="442" y="186" text-anchor="end">S3</text>
+        </g>
+        <g transform="translate(120 292) scale(1.2)" stroke-width="1.8">
+          <path d="M-20 -3 L8 -3 L22 -1.5 L22 1.5 L8 3 L-20 3 Z" fill="currentColor" opacity=".5"/>
+          <path d="M-20 -3 L8 -3 L22 -1.5 L22 1.5 L8 3 L-20 3 Z"/>
+          <rect x="20" y="-8" width="4" height="16"/><rect x="-25" y="-7" width="5" height="14"/>
+          <rect x="-14" y="-8" width="9" height="4"/><rect x="-14" y="4" width="9" height="4"/>
+          <rect x="9" y="-8" width="7" height="4"/><rect x="9" y="4" width="7" height="4"/>
+          <circle cx="-1" cy="0" r="2.2" fill="currentColor"/>
+          <g><line x1="-56" y1="-4" x2="-34" y2="-4"/><line x1="-64" y1="0" x2="-34" y2="0"/><line x1="-52" y1="4" x2="-34" y2="4"/></g>
         </g>`);
     }
     case "ijsbaan": {

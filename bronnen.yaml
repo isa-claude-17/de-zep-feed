@@ -43,6 +43,14 @@ bronnen:
     url: https://feeds.nos.nl/nosvoetbal
     aan: true
 
+  # Formule 1 (NOS), aan sinds 29 nov. Staat bewust na voetbal; de volgorde bekijken we later nog.
+  - id: f1
+    type: rss
+    naam: Formule 1
+    kleur: "#FF7A1A"         # oranje (alleen een reserve, de echte kleuren staan in de preview)
+    url: https://feeds.nos.nl/nossportformule1
+    aan: true
+
   - id: nieuws
     type: rss
     naam: Nieuws
@@ -107,13 +115,6 @@ bronnen:
     aan: true
 
   # Voorbeelden voor later, staan nog uit:
-
-  - id: f1
-    type: rss
-    naam: Formule 1
-    kleur: "#EF5350"
-    url: https://feeds.nos.nl/nossportformule1
-    aan: false
 
   - id: casino
     type: rss
