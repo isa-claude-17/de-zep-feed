@@ -18,6 +18,7 @@ import hashlib
 import html
 import io
 import json
+import random
 import re
 import sys
 import time
@@ -220,9 +221,14 @@ def uitspraken(bron, inst):
             print(f"    Google Sheet niet bereikbaar ({e}), reservebestand gebruikt")
     if rijen is None:
         rijen = lees_uitspraken(bron["bestand"])
-    # elke dag een andere, maar wel de hele dag dezelfde
+    # elke dag een andere, maar wel de hele dag dezelfde, in willekeurige volgorde:
+    # elke "ronde" van len(rijen) dagen is een eigen schudding van de lijst, dus geen
+    # herhaling tot alles één keer geweest is, en de volgorde in de Sheet maakt niet uit
     dagnummer = dt.date.today().toordinal()
-    r = rijen[dagnummer % len(rijen)]
+    ronde, plek = divmod(dagnummer, len(rijen))
+    volgorde = list(range(len(rijen)))
+    random.Random(ronde).shuffle(volgorde)
+    r = rijen[volgorde[plek]]
     return {
         "type": "uitspraak",
         "id": bron["id"],
