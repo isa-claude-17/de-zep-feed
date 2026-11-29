@@ -210,6 +210,13 @@ def lees_uitspraken(adres):
     return rijen
 
 
+def tussen_aanhalingstekens(tekst):
+    """Zet de uitspraak tussen “ ”. Staat er in de Sheet al een aanhalingsteken aan het begin of
+    eind, dan wordt dat eerst weggehaald, zodat er nooit dubbele staan."""
+    tekst = tekst.strip().strip('"\u201c\u201d\u201e\u00ab\u00bb').strip()
+    return f"\u201c{tekst}\u201d"
+
+
 def uitspraken(bron, inst):
     # eerst de Google Sheet; lukt dat niet, dan het reservebestand in de repo
     rijen = None
@@ -233,9 +240,9 @@ def uitspraken(bron, inst):
         "type": "uitspraak",
         "id": bron["id"],
         "naam": bron["naam"],
-        "tekst": r["tekst"].strip(),
+        "tekst": tussen_aanhalingstekens(r["tekst"]),
         "wie": r.get("wie", "").strip(),
-        "foto": r.get("foto", "").strip(),
+        "foto": r.get("foto", "").strip().lower(),   # korte naam, altijd kleine letters
     }
 
 
