@@ -128,8 +128,7 @@ bronnen:
     jaren_per_run: 12   # per run maximaal zoveel Wikipedia-pagina's; de rest volgt bij de volgende run
     aan: true
 
-  # iGaming-nieuws (Engelstalig). Staat aan sinds 30 nov; het ontwerp is nog een placeholder.
-  # De server heeft deze site niet kunnen testen, controleer na de eerstvolgende run of de kaart in feed.json staat.
+  # iGaming-nieuws (Engelstalig, casino.org). Ontwerp en bron zijn goedgekeurd (30 nov).
   - id: casino
     type: rss
     naam: iGaming
