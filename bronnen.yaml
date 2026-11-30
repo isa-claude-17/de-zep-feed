@@ -114,14 +114,14 @@ bronnen:
     max_tekens_kop: 105
     aan: true
 
-  # Voorbeelden voor later, staan nog uit:
-
+  # iGaming-nieuws (Engelstalig). Staat aan sinds 30 nov; het ontwerp is nog een placeholder.
+  # De server heeft deze site niet kunnen testen, controleer na de eerstvolgende run of de kaart in feed.json staat.
   - id: casino
     type: rss
     naam: iGaming
     kleur: "#AB47BC"
     url: https://www.casino.org/news/feed/
-    aan: false
+    aan: true
 
   - id: uitspraak
     type: uitspraken
