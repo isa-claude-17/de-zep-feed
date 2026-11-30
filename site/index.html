@@ -105,7 +105,6 @@
   .pf { width: 118px; height: 118px; border-radius: 20px; object-fit: cover; display: grid; place-items: center; font-size: 34px; font-weight: 700;
         background: color-mix(in srgb, var(--g1) 35%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 70%, transparent), 0 6px 18px rgba(0,0,0,.45); }
 
-  .voortgang { position: absolute; z-index: 6; left: 0; bottom: 0; height: 2px; width: 0; background: var(--acc, #fff); opacity: .75; }
 
   /* ── bediening (alleen preview) ── */
   .bediening { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 13px; }
@@ -123,7 +122,6 @@
 <div class="kast" id="kast">
   <div class="scherm" id="scherm">
     <div id="kaarten"></div>
-    <div class="voortgang" id="voortgang"></div>
   </div>
 </div>
 
@@ -340,11 +338,11 @@ function tekening(naam) {
 
 const DAGEN = ["zo","ma","di","wo","do","vr","za"];
 const MAANDEN = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
-const DUUR = 11000;   // seconden per scherm: 11 (inclusief de overgang)
+const DUUR = 13000;   // milliseconden per scherm: 13 seconden (inclusief de overgang)
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
-let feed = VOORBEELD, volgorde = [], plek = 0, gepauzeerd = false, start = 0, opruimen = 0;
-const scherm = document.getElementById("scherm"), box = document.getElementById("kaarten"), balk = document.getElementById("voortgang");
+let feed = VOORBEELD, volgorde = [], plek = 0, gepauzeerd = false, start = 0, verstreken = 0, opruimen = 0;
+const scherm = document.getElementById("scherm"), box = document.getElementById("kaarten");
 
 const nu = () => feed === VOORBEELD ? feed.bijgewerkt * 1000 : Date.now();
 function geleden(ts) {
@@ -478,10 +476,9 @@ const volgende = (stap = 1) => { plek = (plek + stap + volgorde.length) % volgor
 
 function lus(tijd) {
   if (!gepauzeerd) {
-    const deel = Math.min(1, (tijd - start) / DUUR);
-    balk.style.width = (deel * 100) + "%";
-    if (deel >= 1) volgende();
-  } else start = tijd - (parseFloat(balk.style.width) || 0) / 100 * DUUR;
+    verstreken = tijd - start;
+    if (verstreken >= DUUR) volgende();
+  } else start = tijd - verstreken;   // bij pauze loopt de teller niet door
   requestAnimationFrame(lus);
 }
 
