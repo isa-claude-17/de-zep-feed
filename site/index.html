@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;600;700;800&family=Permanent+Marker&display=swap">
 <title>Sportscherm preview</title>
 <style>
   /*
@@ -23,10 +24,18 @@
             background: #07080b; color: #fff; cursor: pointer; }
 
   /* ── kaart: lagen van onder naar boven ── */
-  .kaart { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; background: var(--base); }
-  .kaart.zichtbaar { opacity: 1; }
-  /* 1. zachte gloed over het hele scherm */
-  .kaart::before { content: ""; position: absolute; inset: 0;
+  .kaart { position: absolute; inset: 0; background: var(--base, #000); }
+  /* overgang: het oude scherm blijft staan, het nieuwe schuift er van boven overheen; daarna vallen de koppen erover */
+  .kaart.onder { z-index: 1; }
+  .kaart.in { z-index: 2; box-shadow: 0 14px 30px rgba(0,0,0,.5); animation: inschuif 700ms cubic-bezier(.2,.85,.25,1) both; }
+  .kaart.in .val { animation: val 640ms cubic-bezier(.34,1.45,.55,1) both; }
+  .kaart.in .v1 { animation-delay: 420ms; } .kaart.in .v2 { animation-delay: 510ms; } .kaart.in .v3 { animation-delay: 600ms; }
+  .kaart.in .v4 { animation-delay: 690ms; } .kaart.in .v5 { animation-delay: 780ms; }
+  @keyframes inschuif { from { transform: translateY(-320px); } to { transform: none; } }
+  @keyframes val { from { transform: translateY(-340px) rotate(-1.5deg); } to { transform: none; } }
+  .ontwerp { position: relative; width: 480px; height: 320px; overflow: hidden; font-family: Archivo, system-ui, sans-serif; color: #fff; }
+  /* 1. zachte gloed over het hele scherm (alleen de oude kaarten: weer en uitspraak) */
+  .kaart.oud::before { content: ""; position: absolute; inset: 0;
       background: radial-gradient(90% 70% at 80% 0%, color-mix(in srgb, var(--g2) 55%, transparent), transparent 75%); }
   /* 2. de tekening over het hele scherm */
   .tekening { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--lijn); }
@@ -106,7 +115,7 @@
   .bediening button:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
   .sep { width: 10px; }
   .noot { max-width: 580px; text-align: center; font-size: 12.5px; color: #5c574f; line-height: 1.5; }
-  @media (prefers-reduced-motion: reduce) { .kaart { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .kaart.in, .kaart.in .val { animation: none; } }
 </style>
 </head>
 <body>
@@ -114,14 +123,6 @@
 <div class="kast" id="kast">
   <div class="scherm" id="scherm">
     <div id="kaarten"></div>
-    <div class="boven">
-      <span id="datum"></span>
-      <span class="rechts">
-        <span id="bijgewerkt" class="klein"></span>
-        <svg class="wifi" viewBox="0 0 14 10"><path d="M7 9.5l2-2.3a2.8 2.8 0 00-4 0zM3.4 5.4a5.2 5.2 0 017.2 0l1.4-1.6a7.3 7.3 0 00-10 0zM.6 2.3a9.6 9.6 0 0112.8 0L14 1.6A10.6 10.6 0 000 1.6z"/></svg>
-        <span class="klok" id="klok"></span>
-      </span>
-    </div>
     <div class="voortgang" id="voortgang"></div>
   </div>
 </div>
@@ -134,10 +135,11 @@
   <button data-zoom="1">Ware grootte</button>
   <button data-zoom="2">2×</button>
 </div>
-<p class="noot">Preview van het 3,5 inch scherm (480 × 320 pixels), gevuld met de feed van vrijdag 27 november.
-  Op het echte bord wordt de achtergrond per onderwerp een kant-en-klaar plaatje; de tekst komt eroverheen.
-  Klik op het scherm of gebruik de pijltjes voor de volgende kaart.</p>
+<p class="noot">Preview van het 3,5 inch scherm (480 × 320 pixels). <span id="bijgewerkt"></span>
+  Op het echte bord worden de achtergronden kant-en-klare plaatjes; de tekst komt eroverheen.
+  Elke kaart schuift van boven over de vorige en daarna vallen de koppen erover. Klik op het scherm of gebruik de pijltjes voor de volgende kaart.</p>
 
+<script src="ontwerp.js"></script>
 <script>
 {
 const VOORBEELD = {"v":1,"bijgewerkt":1795814712,"kaarten":[{"type":"weer","id":"weer","naam":"Weer","plaats":"Koudekerk aan den Rijn","nu":{"t":-4,"voelt":-8,"c":2,"wind":10,"kans":0,"max":1,"min":-5},"dagen":[{"d":6,"c":3,"max":1,"min":-5},{"d":0,"c":55,"max":4,"min":1},{"d":1,"c":45,"max":6,"min":2}]},{"type":"nieuws","id":"schaatsen","naam":"Schaatsen","kleur":"#4FC3F7","items":[{"t":"Jade Groenewoud wint eerste marathon op natuurijs, Haasjes zegeviert bij mannen","ts":1795720226},{"t":"Eerste marathon op natuurijs donderdagavond in Winterswijk","ts":1795682211},{"t":"Natuurijsbanen geopend: marathonschaatsster verpulvert werelduurrecord","ts":1795510104},{"t":"Goud, goud en nog eens goud voor Daleman, schaatstalent is 'volwassener geworden'","ts":1795346809},{"t":"Italië viert feest met eerste medaille sinds 1998 op 500 meter, Stolz weer de sterkste","ts":1795335754}]},{"type":"nieuws","id":"wielrennen","naam":"Wielrennen","kleur":"#FFB300","items":[{"t":"Del Grosso buigt na slippertje voor Nys in 'episch' Ostrava, revanche Schreiber","ts":1795804149},{"t":"Del Grosso neemt uitdaging Nys aan in wereldbeker: 'Maar zit pas week op crossfiets'","ts":1795782314},{"t":"Tien jaar na ‘verziekte wielersport’ keert Rabobank terug als hoofdsponsor in peloton","ts":1795780816},{"t":"Wielerploeg Visma-Lease a Bike krijgt nieuwe naam met vertrek Visma als naamsponsor","ts":1795709273},{"t":"Vollering op bezoek bij de paus: 'Beetje spannend, ik laat me verrassen'","ts":1795435729}]},{"type":"nieuws","id":"voetbal","naam":"Voetbal","kleur":"#E53935","items":[{"t":"Willem II geeft zege weg tegen Groningen en breekt negatief eredivisierecord","ts":1795813975},{"t":"Succestrainer Slegers ontslagen door Arsenal, waar ze de Champions League mee won","ts":1795793530},{"t":"RKC Waalwijk zet trainer Duits aan de kant na tegenvallende resultaten","ts":1795791153},{"t":"Verschil in ervaring tussen Feyenoord en Ajax: 'Maar Klassieker is duel op zichzelf'","ts":1795789737},{"t":"Kou in Nederland: schaatsen op natuurijs, eerstedivisieduels en hockeyprogramma afgelast","ts":1795776382}]},{"type":"nieuws","id":"nieuws","naam":"Nieuws","kleur":"#90A4AE","items":[{"t":"Servische Studentenlijst schuift scheikundehoogleraar naar voren als presidentskandidaat","ts":1795813610},{"t":"Na commotie eert Margraten zwarte bevrijders opnieuw: 'Nu nog op begraafplaats zelf'","ts":1795812566},{"t":"Van loze beloftes tot torenhoge huren: woningcrisis domineert Spaanse verkiezingen","ts":1795807420},{"t":"Explosiegevaar door al dagen woedende silobrand in Drachten, bedrijf ontruimd","ts":1795805457},{"t":"Emotioneel afscheid van Utrechtse Mohammed (19): 'Hij hielp iedereen, maar wie hielp hem?'","ts":1795804840}]},{"type":"nieuws","id":"nasa","naam":"NASA","kleur":"#90A4AE","items":[{"t":"Artemis III Astronaut Andre Douglas Visits VAB","ts":1795791660},{"t":"NASA’s NG-25 Mission to Launch Pioneering Space Crops Research","ts":1795789320},{"t":"APOD: 2026 November 27 – The Moon Watchers","ts":1795755900},{"t":"Shivelyuch Socked In","ts":1795755660},{"t":"APOD: 2026 November 26 – Eye in the Sky: The Milky Way over Lençóis","ts":1795669500}]},{"type":"nieuws","id":"speld","naam":"De Speld","kleur":"#FFFFFF","items":[{"t":"KNMI: de scheldwoorden kunnen uit het vet, want het is vandaag tyfuskoud","ts":1795793520},{"t":"Man die naar sterrenhemel vol SpaceX-satellieten kijkt realiseert zich weer hoe klein en nietig hij is","ts":1795770600},{"t":"Volslagen randdebiel koopt pak vla zonder Black Friday-korting","ts":1795701900}],"koppen":3,"regels":3},{"type":"lijst","id":"gebeurd","naam":"On this day","ts":1795755841,"sig":"87e369","items":[{"j":"1382","t":"Battle of Westrozebeke/Roosebeke: French army defeats the Flemish army. Flemish leader Philip Van…"},{"j":"1966","t":"In highest-scoring NFL game, Washington Redskins defeat NY Giants 72-41"},{"j":"1985","t":"Republic of Ireland gains consultative role in Northern Ireland"},{"j":"2011","t":"Roger Federer claims a record 6th ATP World Tour Finals tennis title with a 6–3, 6–7, 6–3 win over…"},{"j":"2017","t":"Pope Francis begins a three-day trip to Myanmar, amid the Rohingya refugee crisis"}],"koppen":5,"regels":2},{"type":"lijst","id":"geboren","naam":"On this day - born","ts":1795755841,"sig":"faa3cc","items":[{"j":"1732","t":"Johann Joseph Emmert, German composer"},{"j":"1897","t":"Vito Genovese, Italian-American crime syndicate boss"},{"j":"1911","t":"David Merrick, American theatrical producer (Hello Dolly)"},{"j":"1934","t":"Ammo Baba, Iraqi soccer striker (17 caps; Al-Quwa Al-Jawiya) and coach (Iraq)"},{"j":"1954","t":"Patricia McPherson, American actress (Knight Rider)"}],"koppen":5,"regels":2},{"type":"lijst","id":"overleden","naam":"On this day - died","ts":1795755841,"sig":"7e1652","items":[{"j":"1934","t":"Herman Hollis, FBI agent, shot and killed by Baby Face Nelson"},{"j":"1953","t":"Eugene O'Neill, American playwright (Desire Under the Elms-Nobel 1936), dies of cerebellar cortical…"},{"j":"1994","t":"A. F. Shore, British Egyptologist (British Museum), dies at 70"},{"j":"2017","t":"Bob Seidemann, American photographer and album cover artist (Blind Faith; Jerry Garcia), dies at 75"},{"j":"2022","t":"Gábor Csapó, Hungarian water polo player (Olympic gold 1976, bronze 1980; World C'ship gold 1973), dies…"}],"koppen":5,"regels":2},{"type":"uitspraak","id":"uitspraak","naam":"Uitspraak van de dag","tekst":"\u201cOok deze tijd zal eenmaal de goede oude tijd heten.\u201d","wie":"Godfried Bomans","foto":"bomans"}]};
@@ -338,10 +340,10 @@ function tekening(naam) {
 
 const DAGEN = ["zo","ma","di","wo","do","vr","za"];
 const MAANDEN = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
-const DUUR = 9000;
+const DUUR = 11000;   // seconden per scherm: 11 (inclusief de overgang)
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
-let feed = VOORBEELD, volgorde = [], plek = 0, gepauzeerd = false, start = 0;
+let feed = VOORBEELD, volgorde = [], plek = 0, gepauzeerd = false, start = 0, opruimen = 0;
 const scherm = document.getElementById("scherm"), box = document.getElementById("kaarten"), balk = document.getElementById("voortgang");
 
 const nu = () => feed === VOORBEELD ? feed.bijgewerkt * 1000 : Date.now();
@@ -396,11 +398,53 @@ function lagen(t) {
   return `<div class="tekening">${tek}</div><div class="band"></div><div class="tekening fel">${tek}</div><div class="inhoudlaag"></div>`;
 }
 
+
+/* ── nieuwe schermen (Matchday): de tekeningen en tellers komen uit ontwerp.js ── */
+const WIFI = '<svg width="14" height="10" viewBox="0 0 14 10" fill="rgba(255,255,255,.75)" aria-hidden="true"><path d="M7 9.5l2-2.3a2.8 2.8 0 00-4 0zM3.4 5.4a5.2 5.2 0 017.2 0l1.4-1.6a7.3 7.3 0 00-10 0zM.6 2.3a9.6 9.6 0 0112.8 0L14 1.6A10.6 10.6 0 000 1.6z"/></svg>';
+const minuten = ts => Math.max(0, Math.round((nu() - ts * 1000) / 60000));
+function kort(ts) { const m = minuten(ts); if (m < 60) return m + " m"; const u = Math.round(m / 60); return u < 24 ? u + " u" : Math.round(u / 24) + " d"; }
+function lang(ts) {
+  const m = minuten(ts); if (m < 1) return "zojuist"; if (m < 60) return m + " min geleden";
+  const u = Math.round(m / 60); if (u < 24) return u + " uur geleden";
+  const d = Math.round(u / 24); return d === 1 ? "gisteren" : d + " dagen geleden";
+}
+const klemt = n => `display:-webkit-box;-webkit-line-clamp:${n};-webkit-box-orient:vertical;overflow:hidden`;
+function ontwerpHTML(k, o) {
+  const acc = o.accent;
+  let rechts, teller, label, gap = 10, kopmarge = "";
+  if (k.type === "lijst") {
+    const rg = k.regels || 2, dd = new Date(k.ts * 1000);
+    rechts = k.items.slice(0, k.koppen || 5).map((it, i) => `<div class="val v${i + 1}" style="display:flex;align-items:flex-start"><span style="flex:none;width:44px;font-family:Anton,Impact,sans-serif;font-size:15px;line-height:1.05;letter-spacing:.5px;color:${acc};padding-top:2px">${esc(it.j)}</span><span style="font-size:13px;font-weight:600;line-height:1.24;color:rgba(255,255,255,.9);${klemt(rg)}">${esc(it.t)}</span></div>`).join("");
+    teller = o.teller.replace("@@D@@", dd.getDate()).replace("@@M@@", MAANDEN[dd.getMonth()].toUpperCase());
+    label = o.label; gap = 8; kopmarge = ";margin-bottom:2px";
+  } else {
+    const it = k.items.slice(0, k.koppen || 4), rg = k.regels || 2, n = vandaag(k), lead = it[0] || { ts: 0, t: "" };
+    rechts = `<div class="val v1" style="display:flex;flex-direction:column;gap:4px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.18)"><span style="font-size:11px;font-weight:700;color:${acc}">${lang(lead.ts)}</span><span style="font-size:18px;font-weight:800;line-height:1.16;letter-spacing:-.2px;${klemt(3)}">${esc(lead.t)}</span></div>`
+      + it.slice(1).map((x, i) => `<div class="val v${i + 2}" style="display:flex;gap:10px"><span style="flex:none;width:28px;white-space:nowrap;font-size:11px;font-weight:700;color:${acc};padding-top:2px">${kort(x.ts)}</span><span style="font-size:13px;font-weight:600;line-height:1.24;color:rgba(255,255,255,.9);${klemt(rg)}">${esc(x.t)}</span></div>`).join("");
+    /* nieuwe berichten van vandaag in het tellerobject; is er niets nieuws, dan hoe lang geleden het laatste bericht kwam */
+    teller = o.teller.replace(/@@N@@/g, n ? n : kort(lead.ts).replace(" ", ""));
+    label = n ? o.label : "laatste<br>bericht";
+  }
+  return `<div class="ontwerp" style="background:${o.kleur}">${o.bg}
+<div style="position:absolute;left:0;top:0;bottom:0;width:116px;background:${o.paneel};box-shadow:6px 0 24px rgba(0,0,0,.35)"></div>
+<div style="position:absolute;left:${o.vleft}px;top:${168 - (o.vfont >> 1)}px;width:356px;transform:rotate(-90deg);font-family:Anton,Impact,sans-serif;font-size:${o.vfont}px;line-height:1;letter-spacing:2px;color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.22);text-align:center" aria-hidden="true">${o.vert}</div>
+<div style="position:absolute;left:14px;top:16px;width:92px;display:flex;flex-direction:column;gap:2px"><span class="datumtxt" style="font-size:12px;font-weight:600;color:rgba(255,255,255,.7)"></span><span class="klokje" style="font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1.05;letter-spacing:.5px"></span></div>
+<div style="position:absolute;left:14px;bottom:16px;width:92px;display:flex;flex-direction:column;gap:6px">${teller}<span style="font-size:12px;font-weight:600;line-height:1.25;color:rgba(255,255,255,.82)">${label}</span></div>
+<div style="position:absolute;left:132px;right:14px;top:14px;display:flex;flex-direction:column;gap:${gap}px;text-shadow:0 1px 5px rgba(0,0,0,.55)">
+<div style="display:flex;align-items:center;justify-content:space-between;height:16px${kopmarge}"><span style="font-family:Anton,Impact,sans-serif;font-size:15px;letter-spacing:1.5px;color:${acc}">${o.titel}</span>${WIFI}</div>
+${rechts}</div>${o.extra}</div>`;
+}
+/* oude kaarten (weer, uitspraak) hebben nog hun eigen datum/klok-balk bovenin */
+const bovenHTML = () => `<div class="boven"><span class="datumtxt"></span><span class="rechts"><svg class="wifi" viewBox="0 0 14 10"><path d="M7 9.5l2-2.3a2.8 2.8 0 00-4 0zM3.4 5.4a5.2 5.2 0 017.2 0l1.4-1.6a7.3 7.3 0 00-10 0zM.6 2.3a9.6 9.6 0 0112.8 0L14 1.6A10.6 10.6 0 000 1.6z"/></svg><span class="klok klokje"></span></span></div>`;
+
 function teken() {
   const k = volgorde[plek], t = THEMA[k.id] || THEMA._standaard;
   const css = `--base:${t.base};--g1:${t.g1};--g2:${t.g2};--acc:${t.acc};--lijn:${t.lijn}`;
+  const o = ONTWERP[k.id], nieuwDesign = !!o && k.type === o.soort;
   let html;
-  if (k.type === "weer") {
+  if (nieuwDesign) {
+    html = ontwerpHTML(k, o);
+  } else if (k.type === "weer") {
     html = weerHTML(k, t);
   } else if (k.type === "uitspraak") {
     html = `${lagen(t)}<div class="titelrij"><span class="titel">Uitspraak</span><span class="sub">van de dag</span></div>
@@ -416,9 +460,18 @@ function teken() {
     html = `${lagen(t)}<div class="titelrij"><span class="titel">${esc(k.naam)}</span><span class="sub">${sub}</span></div>
       <ul class="ruim" style="--regels:${k.regels || 2}">${k.items.slice(0, k.koppen || 4).map(it => `<li><span class="wanneer">${geleden(it.ts)}</span><span class="kop-t">${esc(it.t)}</span></li>`).join("")}</ul>`;
   }
-  box.innerHTML = `<div class="kaart" style="${css}">${html}</div>`;
-  scherm.style.setProperty("--acc", t.acc);
-  requestAnimationFrame(() => box.firstElementChild.classList.add("zichtbaar"));
+  const el = document.createElement("div");
+  el.className = "kaart in" + (nieuwDesign ? "" : " oud");
+  el.style.cssText = nieuwDesign ? `background:${o.kleur}` : css;
+  el.innerHTML = nieuwDesign ? html : bovenHTML() + html;
+  /* het huidige scherm blijft staan, het nieuwe schuift er van boven overheen */
+  const kids = [...box.children];
+  kids.slice(0, -1).forEach(c => c.remove());
+  if (kids.length) { const huidig = kids[kids.length - 1]; huidig.classList.remove("in"); huidig.classList.add("onder"); }
+  box.appendChild(el);
+  clearTimeout(opruimen); opruimen = setTimeout(() => [...box.children].slice(0, -1).forEach(c => c.remove()), 900);
+  scherm.style.setProperty("--acc", nieuwDesign ? o.accent : t.acc);
+  klok();
   start = performance.now();
 }
 const volgende = (stap = 1) => { plek = (plek + stap + volgorde.length) % volgorde.length; teken(); };
@@ -434,8 +487,9 @@ function lus(tijd) {
 
 function klok() {
   const d = new Date();
-  document.getElementById("klok").textContent = d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-  document.getElementById("datum").textContent = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`;
+  const tijd = d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }), dag = `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`;
+  document.querySelectorAll(".klokje").forEach(e => e.textContent = tijd);
+  document.querySelectorAll(".datumtxt").forEach(e => e.textContent = dag);
 }
 function zoom(f) {
   const kast = document.getElementById("kast");
@@ -445,8 +499,8 @@ function zoom(f) {
 
 async function laad() {
   try { const r = await fetch("feed.json", { cache: "no-store" }); if (r.ok) feed = await r.json(); } catch (e) {}
-  document.getElementById("bijgewerkt").textContent = feed === VOORBEELD ? "voorbeeld" :
-    "bijgew. " + new Date(feed.bijgewerkt * 1000).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("bijgewerkt").textContent = feed === VOORBEELD ? "Dit is voorbeelddata (de live feed was niet bereikbaar)." :
+    "Live feed, bijgewerkt om " + new Date(feed.bijgewerkt * 1000).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) + ".";
   maakVolgorde(); plek = 0; teken();
 }
 
