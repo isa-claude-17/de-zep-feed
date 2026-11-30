@@ -116,7 +116,7 @@ bronnen:
 
   # Nummer 1-hits van de Nederlandse Top 40 op deze dag, uit de jaarlijsten op nl.wikipedia.org
   # (per jaar een tabel met de weekdatum). De kaart wordt één keer per dag gebouwd en kiest 5 jaren
-  # gelijkmatig verspreid van oud naar nieuw. Alleen de GitHub-run heeft hiervoor internet nodig.
+  # gelijkmatig verspreid van oud naar nieuw. De jaren die binnen zijn worden bewaard (site/top40_cache.json), dus elke run haalt er maar een paar op.
   - id: top40
     type: top40
     naam: Top 40 nummer 1
@@ -125,6 +125,7 @@ bronnen:
     regels: 2
     max_tekens_kop: 105
     vanaf_jaar: 1965
+    jaren_per_run: 12   # per run maximaal zoveel Wikipedia-pagina's; de rest volgt bij de volgende run
     aan: true
 
   # iGaming-nieuws (Engelstalig). Staat aan sinds 30 nov; het ontwerp is nog een placeholder.

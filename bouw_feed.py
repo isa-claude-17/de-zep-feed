@@ -22,6 +22,7 @@ import random
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -32,7 +33,7 @@ import yaml
 
 MAP = Path(__file__).parent
 UIT = MAP / "site" / "feed.json"
-USER_AGENT = "de-zep-feed/1.0 (prive sportscherm)"
+USER_AGENT = "de-zep-feed/1.0 (https://github.com/isa-claude-17/de-zep-feed; prive sportscherm)"
 
 
 # ── hulpjes ──────────────────────────────────────────────────
@@ -306,14 +307,34 @@ def lees_top40_tabel(html_tekst, jaar):
     return uit
 
 
+class TeDruk(Exception):
+    """Wikipedia vraagt ons te wachten (HTTP 429); dan stoppen we voor deze keer."""
+
+
+def haal_wiki(url):
+    for poging in range(3):
+        try:
+            return haal_op(url)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            wacht = int(e.headers.get("Retry-After", "") or 8)
+            if wacht > 30 or poging == 2:
+                raise TeDruk("429 van Wikipedia")
+            time.sleep(wacht + 1)
+
+
 def haal_top40_jaar(jaar):
     titel = f"Lijst_van_nummer_1-hits_in_de_Nederlandse_Top_40_in_{jaar}"
     url = ("https://nl.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&redirects=1"
            f"&prop=text&disableeditsection=1&page={titel}")
-    data = json.loads(haal_op(url))
+    data = json.loads(haal_wiki(url))
     if "error" in data:
         raise ValueError(data["error"].get("info", "pagina niet gevonden"))
     return lees_top40_tabel(data["parse"]["text"], jaar)
+
+
+CACHE_TOP40 = UIT.parent / "top40_cache.json"   # afgelopen jaren veranderen niet meer: eenmaal binnen, nooit weer ophalen
 
 
 def top40_op_dag(per_jaar, vandaag):
@@ -335,30 +356,37 @@ def top40_op_dag(per_jaar, vandaag):
 def top40(bron, inst):
     from zoneinfo import ZoneInfo
     vandaag = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()
-    dag = vandaag.strftime("%m-%d")
-    vorige = inst.get("_oud", {}).get(bron["id"])
-    sig = handtekening(bron, inst)
-    if vorige and vorige.get("dag") == dag and vorige.get("sig") == sig:
-        print("    kaart van vandaag staat er al, niet opnieuw opgehaald")
-        return vorige
-    eerste = int(bron.get("vanaf_jaar", 1965))
-    per_jaar, mislukt = {}, 0
-    for jaar in range(eerste, vandaag.year):
+    try:
+        cache = json.loads(CACHE_TOP40.read_text(encoding="utf-8")).get("jaren", {})
+    except Exception:
+        cache = {}
+    # ontbrekende jaren ophalen, per keer maximaal een stuk, zodat Wikipedia niet te druk wordt;
+    # de volgende run (elk kwartier) haalt de rest. Het bewaarbestand gaat mee naar GitHub Pages.
+    ontbreekt = [j for j in range(int(bron.get("vanaf_jaar", 1965)), vandaag.year) if str(j) not in cache]
+    for jaar in ontbreekt[: int(bron.get("jaren_per_run", 12))]:
         try:
-            per_jaar[jaar] = haal_top40_jaar(jaar)
+            rijen = haal_top40_jaar(jaar)
+            cache[str(jaar)] = [[str(d), a, t] for d, a, t in rijen]
+        except TeDruk as e:
+            print(f"    {e}, de rest volgt bij de volgende run")
+            break
         except Exception as e:
-            mislukt += 1
             print(f"    {jaar}: {e}")
-        time.sleep(0.15)                  # vriendelijk voor Wikipedia
+            cache[str(jaar)] = []             # pagina bestaat niet of is leeg: niet steeds opnieuw proberen
+        time.sleep(1.5)                      # vriendelijk voor Wikipedia
+    CACHE_TOP40.parent.mkdir(exist_ok=True)
+    CACHE_TOP40.write_text(json.dumps({"jaren": cache}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    per_jaar = {int(j): [(dt.date.fromisoformat(d), a, t) for d, a, t in rijen] for j, rijen in cache.items()}
     hits = top40_op_dag(per_jaar, vandaag)
     if len(hits) < 3:
-        raise ValueError(f"te weinig hits gevonden ({len(hits)}), {mislukt} jaren mislukt")
+        raise ValueError(f"nog te weinig hits ({len(hits)}), cache heeft {len(cache)} jaren")
+    print(f"    {len(cache)} jaren in het bewaarbestand, {len(ontbreekt) - min(len(ontbreekt), int(bron.get('jaren_per_run', 12)))} nog te halen")
     n = bron.get("koppen", 5)
     keuze = spreid(hits, n)
     max_tekens = bron.get("max_tekens_kop", inst["max_tekens_kop"])
     kaart = {
         "type": "lijst", "id": bron["id"], "naam": bron["naam"],
-        "ts": int(time.time()), "sig": sig, "dag": dag,
+        "ts": int(time.time()),
         "items": [{"j": str(j), "t": kort_in(f"{a} – {t}", max_tekens)} for j, a, t in keuze],
     }
     for veld in ("koppen", "regels"):
