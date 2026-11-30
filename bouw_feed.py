@@ -24,6 +24,7 @@ import sys
 import time
 import urllib.request
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -202,6 +203,170 @@ def opdezedag(bron, inst):
     return kaart
 
 
+# ── Top 40: nummer 1-hits op deze dag ────────────────────────
+# Bron: de jaarlijsten op nl.wikipedia.org (Lijst van nummer 1-hits in de Nederlandse Top 40 in <jaar>).
+# Per jaar staat daar de datum van elke weeklijst (zaterdag) met artiest en titel. De kaart wordt
+# één keer per dag gebouwd: voor vandaag zoeken we per jaar welke hit in die week op 1 stond en
+# kiezen er gelijkmatig verspreid 5 uit.
+
+MAANDEN = {m: i + 1 for i, m in enumerate(
+    "januari februari maart april mei juni juli augustus september oktober november december".split())}
+
+
+class _Tabellen(HTMLParser):
+    """Leest alle tabellen uit een stuk html als rijen van (tekst, rowspan, colspan)."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tabellen, self._rij, self._cel, self._diep, self._skip = [], None, None, 0, 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "table":
+            self._diep += 1
+            if self._diep == 1:
+                self.tabellen.append([])
+        elif tag == "tr" and self._diep == 1:
+            self._rij = []
+            self.tabellen[-1].append(self._rij)
+        elif tag in ("td", "th") and self._diep == 1 and self._rij is not None:
+            def getal(x):
+                m = re.match(r"\d+", a.get(x) or "1")
+                return max(1, int(m.group())) if m else 1
+            self._cel = {"tekst": [], "rs": getal("rowspan"), "cs": getal("colspan"), "kop": tag == "th"}
+            self._rij.append(self._cel)
+        elif tag in ("sup", "style", "script"):
+            self._skip += 1
+        elif tag == "br" and self._cel is not None:
+            self._cel["tekst"].append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "table":
+            self._diep -= 1
+        elif tag in ("td", "th"):
+            self._cel = None
+        elif tag in ("sup", "style", "script") and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data):
+        if self._cel is not None and not self._skip:
+            self._cel["tekst"].append(data)
+
+
+def lees_top40_tabel(html_tekst, jaar):
+    """Geeft [(datum, artiest, titel), ...] uit de jaartabel(len) van de pagina."""
+    p = _Tabellen()
+    p.feed(html_tekst)
+    uit = []
+    for tabel in p.tabellen:
+        # rowspan/colspan uitrollen naar een rooster
+        rooster, open_ = [], {}          # open_: kolom -> (tekst, nog_rijen)
+        for rij in tabel:
+            cellen, kol, i = [], 0, 0
+            while i < len(rij) or kol in open_:
+                if kol in open_:
+                    tekst, n = open_[kol]
+                    cellen.append(tekst)
+                    if n > 1:
+                        open_[kol] = (tekst, n - 1)
+                    else:
+                        del open_[kol]
+                    kol += 1
+                    continue
+                c = rij[i]; i += 1
+                tekst = " ".join("".join(c["tekst"]).split())
+                for _ in range(c["cs"]):
+                    cellen.append(tekst)
+                    if c["rs"] > 1:
+                        open_[kol] = (tekst, c["rs"] - 1)
+                    kol += 1
+            rooster.append(cellen)
+        kop = next((r for r in rooster if any("datum" in x.lower() for x in r)), None)
+        if not kop:
+            continue
+        low = [x.lower() for x in kop]
+        try:
+            d_i = next(i for i, x in enumerate(low) if "datum" in x)
+            a_i = next(i for i, x in enumerate(low) if "artiest" in x)
+            t_i = next(i for i, x in enumerate(low) if "titel" in x)
+        except StopIteration:
+            continue
+        for r in rooster[rooster.index(kop) + 1:]:
+            if max(d_i, a_i, t_i) >= len(r):
+                continue
+            m = re.match(r"(\d{1,2})\s+([a-zé]+)", r[d_i].lower())
+            if not m or m.group(2) not in MAANDEN or not r[a_i] or not r[t_i]:
+                continue
+            if "geen top 40" in (r[a_i] + " " + r[t_i]).lower():
+                continue                  # week zonder lijst (Kerst en oud en nieuw)
+            try:
+                datum = dt.date(jaar, MAANDEN[m.group(2)], int(m.group(1)))
+            except ValueError:
+                continue
+            uit.append((datum, r[a_i], r[t_i]))
+    return uit
+
+
+def haal_top40_jaar(jaar):
+    titel = f"Lijst_van_nummer_1-hits_in_de_Nederlandse_Top_40_in_{jaar}"
+    url = ("https://nl.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&redirects=1"
+           f"&prop=text&disableeditsection=1&page={titel}")
+    data = json.loads(haal_op(url))
+    if "error" in data:
+        raise ValueError(data["error"].get("info", "pagina niet gevonden"))
+    return lees_top40_tabel(data["parse"]["text"], jaar)
+
+
+def top40_op_dag(per_jaar, vandaag):
+    """Per jaar de hit die in de week rond vandaag op 1 stond (lijst valt op zaterdag, geldt 7 dagen)."""
+    uit = []
+    for jaar in sorted(per_jaar):
+        if jaar >= vandaag.year:
+            continue
+        try:
+            doel = dt.date(jaar, vandaag.month, vandaag.day)
+        except ValueError:                # 29 februari
+            doel = dt.date(jaar, 2, 28)
+        kand = [x for x in per_jaar[jaar] if 0 <= (doel - x[0]).days <= 6]
+        if kand:
+            uit.append((jaar,) + max(kand, key=lambda x: x[0])[1:])
+    return uit
+
+
+def top40(bron, inst):
+    from zoneinfo import ZoneInfo
+    vandaag = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+    dag = vandaag.strftime("%m-%d")
+    vorige = inst.get("_oud", {}).get(bron["id"])
+    sig = handtekening(bron, inst)
+    if vorige and vorige.get("dag") == dag and vorige.get("sig") == sig:
+        print("    kaart van vandaag staat er al, niet opnieuw opgehaald")
+        return vorige
+    eerste = int(bron.get("vanaf_jaar", 1965))
+    per_jaar, mislukt = {}, 0
+    for jaar in range(eerste, vandaag.year):
+        try:
+            per_jaar[jaar] = haal_top40_jaar(jaar)
+        except Exception as e:
+            mislukt += 1
+            print(f"    {jaar}: {e}")
+        time.sleep(0.15)                  # vriendelijk voor Wikipedia
+    hits = top40_op_dag(per_jaar, vandaag)
+    if len(hits) < 3:
+        raise ValueError(f"te weinig hits gevonden ({len(hits)}), {mislukt} jaren mislukt")
+    n = bron.get("koppen", 5)
+    keuze = spreid(hits, n)
+    max_tekens = bron.get("max_tekens_kop", inst["max_tekens_kop"])
+    kaart = {
+        "type": "lijst", "id": bron["id"], "naam": bron["naam"],
+        "ts": int(time.time()), "sig": sig, "dag": dag,
+        "items": [{"j": str(j), "t": kort_in(f"{a} – {t}", max_tekens)} for j, a, t in keuze],
+    }
+    for veld in ("koppen", "regels"):
+        if veld in bron:
+            kaart[veld] = int(bron[veld])
+    return kaart
+
+
 def lees_uitspraken(adres):
     tekst = haal_op(adres).decode("utf-8-sig")
     rijen = [r for r in csv.DictReader(io.StringIO(tekst)) if (r.get("tekst") or "").strip()]
@@ -292,6 +457,7 @@ OPHALERS = {
     "uitspraken": uitspraken,
     "weer": weer,
     "opdezedag": opdezedag,
+    "top40": top40,
 }
 
 

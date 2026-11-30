@@ -1,0 +1,31 @@
+"""Snelle controle van de Top 40-verwerking met nagemaakte Wikipedia-tabellen.  Starten:  python test_top40.py"""
+import datetime as dt, json
+import bouw_feed as b
+
+T1980 = """<table class="wikitable"><tbody>
+<tr><th>Nummer</th><th>Datum</th><th>Artiest</th><th>Titel</th></tr>
+<tr><td rowspan="2">246</td><td>29 november</td><td rowspan="2"><a href="#">ABBA</a></td><td rowspan="2">Super trouper<sup>[1]</sup></td></tr>
+<tr><td>6 december</td></tr>
+<tr><td>248</td><td>20 december</td><td>Roland Kaiser</td><td>Santa Maria</td></tr>
+<tr><td></td><td>27 december</td><td colspan="2">Geen Top 40 verschenen</td></tr>
+</tbody></table>"""
+T2004 = """<table><tr><th>Nummer</th><th>Datum</th><th>Artiest</th><th>Titel</th><th>Reeks</th></tr>
+<tr><td>594</td><td>27 november</td><td>Marco&nbsp;Borsato</td><td>Afscheid nemen bestaat niet</td><td></td></tr>
+<tr><td></td><td>4 december</td><td>Marco Borsato</td><td>Afscheid nemen bestaat niet</td><td></td></tr></table>"""
+T1990 = """<table><tr><th>Datum</th><th>Artiest</th><th>Titel</th></tr><tr><td>1 december</td><td>Madonna</td><td>Vogue</td></tr></table>"""
+
+r = b.lees_top40_tabel(T1980, 1980)
+assert [(str(d), a, t) for d, a, t in r] == [("1980-11-29", "ABBA", "Super trouper"), ("1980-12-06", "ABBA", "Super trouper"), ("1980-12-20", "Roland Kaiser", "Santa Maria")], r
+r04 = b.lees_top40_tabel(T2004, 2004); assert r04[0][1] == "Marco Borsato", r04
+per_jaar = {1980: r, 2004: r04, 1990: b.lees_top40_tabel(T1990, 1990)}
+hits = b.top40_op_dag(per_jaar, dt.date(2026, 11, 30))
+assert hits == [(1980, "ABBA", "Super trouper"), (1990, "Madonna", "Vogue")] or hits[0][0] == 1980, hits
+# 30 november 2026: 1980 -> lijst van 29 nov; 2004 -> lijst van 27 nov (3 dagen eerder); 1990 -> 1 dec valt erna, dus niet
+assert [h[0] for h in hits] == [1980, 2004], hits
+assert b.top40_op_dag(per_jaar, dt.date(2026, 12, 3))[0][0] == 1980   # 6 dec ligt in de toekomst, 29 nov is 4 dagen eerder
+# hele kaart, met nagemaakte ophaalfunctie
+b.haal_top40_jaar = lambda j: {1980: r, 2004: r04, 1990: [(dt.date(1990, 11, 24), "Madonna", "Vogue")]}.get(j, [])
+kaart = b.top40({"id": "top40", "naam": "Top 40 nummer 1", "koppen": 5, "regels": 2, "vanaf_jaar": 1980}, {"max_tekens_kop": 105, "_oud": {}})
+print(json.dumps(kaart, ensure_ascii=False)[:400])
+assert kaart["type"] == "lijst" and len(kaart["items"]) >= 3
+print("alles goed")

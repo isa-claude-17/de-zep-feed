@@ -114,6 +114,19 @@ bronnen:
     max_tekens_kop: 105
     aan: true
 
+  # Nummer 1-hits van de Nederlandse Top 40 op deze dag, uit de jaarlijsten op nl.wikipedia.org
+  # (per jaar een tabel met de weekdatum). De kaart wordt één keer per dag gebouwd en kiest 5 jaren
+  # gelijkmatig verspreid van oud naar nieuw. Alleen de GitHub-run heeft hiervoor internet nodig.
+  - id: top40
+    type: top40
+    naam: Top 40 nummer 1
+    kleur: "#E91E8C"
+    koppen: 5
+    regels: 2
+    max_tekens_kop: 105
+    vanaf_jaar: 1965
+    aan: true
+
   # iGaming-nieuws (Engelstalig). Staat aan sinds 30 nov; het ontwerp is nog een placeholder.
   # De server heeft deze site niet kunnen testen, controleer na de eerstvolgende run of de kaart in feed.json staat.
   - id: casino
