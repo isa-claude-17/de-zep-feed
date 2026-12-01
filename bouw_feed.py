@@ -74,6 +74,7 @@ def rss(bron, inst):
     grens = time.time() - inst["max_leeftijd_dagen"] * 86400
     max_tekens = bron.get("max_tekens_kop", inst["max_tekens_kop"])
     weg = {c.strip().lower() for c in bron.get("zonder_categorie", [])}
+    woorden = [w.strip().lower() for w in bron.get("zonder_woorden", []) if w.strip()]
     items, overgeslagen = [], 0
     for item in root.iter("item"):
         titel = schoon_kop((item.findtext("title") or "").strip())
@@ -83,12 +84,15 @@ def rss(bron, inst):
         if weg and {(c.text or "").strip().lower() for c in item.findall("category")} & weg:
             overgeslagen += 1
             continue
+        if woorden and any(w in titel.lower() for w in woorden):      # bijv. gokreclame ("promo code")
+            overgeslagen += 1
+            continue
         ts = int(parsedate_to_datetime(datum).timestamp()) if datum else 0
         if ts and ts < grens:
             continue
         items.append({"t": kort_in(titel, max_tekens), "ts": ts})
     if overgeslagen:
-        print(f"    {overgeslagen} bericht(en) overgeslagen op categorie")
+        print(f"    {overgeslagen} bericht(en) overgeslagen (categorie of woord)")
     items.sort(key=lambda i: i["ts"], reverse=True)
     koppen = bron.get("koppen", inst.get("koppen", inst["max_koppen_per_bron"]))
     kaart = {

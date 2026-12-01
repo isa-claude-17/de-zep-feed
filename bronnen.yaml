@@ -59,6 +59,8 @@ bronnen:
     naam: NFL
     kleur: "#FF8A94"         # zalmrood (alleen een reserve, de echte kleuren staan in de preview)
     url: https://www.cbssports.com/rss/headlines/nfl/
+    # CBS zet er ook gokreclame en wedtips tussen; koppen met een van deze woorden slaan we over
+    zonder_woorden: [promo code, bonus code, bonus bets, betting, odds, picks, parlay, best bets, prop bets, fantasy football rankings]
     aan: true
 
   - id: nieuws
