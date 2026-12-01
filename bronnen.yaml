@@ -43,6 +43,19 @@ bronnen:
     url: https://feeds.nos.nl/nosvoetbal
     aan: true
 
+  # Ajax-nieuws (VoetbalPrimeur, tag Ajax), aan sinds 1 dec. Staat direct na NOS Voetbal.
+  # Alleen nieuws, breaking news, transfernieuws en wedstrijdverslagen (keuze Isabelle, 1 dec):
+  # opinie, reacties en video's (links met /videos/, categorie Algemeen) laten we weg.
+  # Het label Feyenoord doet niet mee: wat overblijft na dit filter staat erin.
+  - id: ajax
+    type: rss
+    naam: Ajax
+    kleur: "#E53935"         # rood (alleen een reserve, de echte kleuren staan in de preview)
+    url: https://www.voetbalprimeur.nl/feed/news.xml?tagPath=%2Fclubs%2Fajax
+    zonder_categorie: [Opinie, Reactie, Algemeen]
+    zonder_link: [/videos/]
+    aan: true
+
   # Formule 1 (NOS), aan sinds 29 nov. Staat bewust na voetbal; de volgorde bekijken we later nog.
   - id: f1
     type: rss
@@ -80,7 +93,9 @@ bronnen:
   # Satire. Weinig berichten per dag maar lange koppen, dus minder koppen met meer regels.
   # Optioneel per bron:  koppen (aantal op het scherm), regels (per kop),
   # max_tekens_kop (overschrijft de instelling bovenaan) en
-  # zonder_categorie (berichten met zo'n categorie laten we weg, bijv. advertorials).
+  # zonder_categorie (berichten met zo'n categorie laten we weg, bijv. advertorials),
+  # zonder_woorden (koppen met zo'n woord laten we weg) en
+  # zonder_link (berichten waarvan de link dit stukje bevat laten we weg, bijv. /videos/).
   - id: speld
     type: rss
     naam: De Speld

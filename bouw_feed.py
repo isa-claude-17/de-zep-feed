@@ -75,6 +75,7 @@ def rss(bron, inst):
     max_tekens = bron.get("max_tekens_kop", inst["max_tekens_kop"])
     weg = {c.strip().lower() for c in bron.get("zonder_categorie", [])}
     woorden = [w.strip().lower() for w in bron.get("zonder_woorden", []) if w.strip()]
+    links = [w.strip().lower() for w in bron.get("zonder_link", []) if w.strip()]
     items, overgeslagen = [], 0
     for item in root.iter("item"):
         titel = schoon_kop((item.findtext("title") or "").strip())
@@ -82,6 +83,9 @@ def rss(bron, inst):
         if not titel:
             continue
         if weg and {(c.text or "").strip().lower() for c in item.findall("category")} & weg:
+            overgeslagen += 1
+            continue
+        if links and any(w in (item.findtext("link") or "").lower() for w in links):   # bijv. "/videos/"
             overgeslagen += 1
             continue
         if woorden and any(w in titel.lower() for w in woorden):      # bijv. gokreclame ("promo code")
