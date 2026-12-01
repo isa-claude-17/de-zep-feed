@@ -355,7 +355,7 @@ def top40_op_dag(per_jaar, vandaag):
 
 def top40(bron, inst):
     from zoneinfo import ZoneInfo
-    vandaag = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+    vandaag = inst.get("_vandaag") or dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()   # _vandaag alleen voor de test
     try:
         cache = json.loads(CACHE_TOP40.read_text(encoding="utf-8")).get("jaren", {})
     except Exception:
@@ -440,18 +440,19 @@ def uitspraken(bron, inst):
 
 
 def bouw_weer(data, bron):
-    """Maakt van het antwoord van Open-Meteo een kleine weerkaart."""
+    """Maakt van het antwoord van Open-Meteo een weerkaart.
+    Oude velden (nu, dagen) blijven bestaan; nieuw zijn: vocht, dag, uren, week en zon."""
     nu, dag = data["current"], data["daily"]
-    dagen = []
-    for i in range(1, 4):                     # morgen, overmorgen en de dag daarna
+    week = []
+    for i in range(1, min(8, len(dag["time"]))):     # morgen t/m 7 dagen verder
         d = dt.date.fromisoformat(dag["time"][i])
-        dagen.append({
+        week.append({
             "d": (d.weekday() + 1) % 7,       # 0 = zondag, zoals JavaScript
             "c": int(dag["weather_code"][i]),
             "max": round(dag["temperature_2m_max"][i]),
             "min": round(dag["temperature_2m_min"][i]),
         })
-    return {
+    kaart = {
         "type": "weer",
         "id": bron["id"],
         "naam": bron["naam"],
@@ -465,17 +466,37 @@ def bouw_weer(data, bron):
             "max": round(dag["temperature_2m_max"][0]),
             "min": round(dag["temperature_2m_min"][0]),
         },
-        "dagen": dagen,
+        "dagen": week[:3],
+        "week": week,
     }
+    if nu.get("relative_humidity_2m") is not None:
+        kaart["nu"]["vocht"] = round(nu["relative_humidity_2m"])
+    if nu.get("is_day") is not None:
+        kaart["nu"]["dag"] = int(nu["is_day"])
+    if dag.get("sunrise") and dag.get("sunset"):
+        kaart["zon"] = {"op": dag["sunrise"][0][11:16], "onder": dag["sunset"][0][11:16]}
+    uur = data.get("hourly")
+    if uur:
+        try:
+            i0 = uur["time"].index(nu["time"][:13] + ":00")     # het huidige hele uur
+        except (ValueError, KeyError):
+            i0 = None
+        if i0 is not None:
+            kaart["uren"] = [   # de volgende 5 slots, elke 2 uur; het eerste slot ("Nu") komt uit nu
+                {"u": uur["time"][j][11:13], "t": round(uur["temperature_2m"][j]),
+                 "c": int(uur["weather_code"][j]), "dag": int(uur.get("is_day", [1] * len(uur["time"]))[j])}
+                for j in (i0 + 2 * k for k in range(1, 6)) if j < len(uur["time"])]
+    return kaart
 
 
 def weer(bron, inst):
     url = (
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={bron['lat']}&longitude={bron['lon']}"
-        "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m"
-        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-        "&timezone=Europe%2FAmsterdam&forecast_days=4&wind_speed_unit=kmh"
+        "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day"
+        "&hourly=temperature_2m,weather_code,is_day"
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
+        "&timezone=Europe%2FAmsterdam&forecast_days=8&wind_speed_unit=kmh"
     )
     return bouw_weer(json.loads(haal_op(url)), bron)
 

@@ -32,15 +32,15 @@ def nep(j):
     return {1980: r, 2004: r04, 1990: [(dt.date(1990, 11, 24), "Madonna", "Vogue")]}.get(j, [])
 b.haal_top40_jaar = nep
 bron = {"id": "top40", "naam": "Top 40 nummer 1", "koppen": 5, "regels": 2, "vanaf_jaar": 1980, "jaren_per_run": 60}
-kaart = b.top40(bron, {"max_tekens_kop": 105, "_oud": {}})
+kaart = b.top40(bron, {"max_tekens_kop": 105, "_oud": {}, "_vandaag": dt.date(2026, 11, 30)})
 print(json.dumps(kaart, ensure_ascii=False)[:400])
 assert kaart["type"] == "lijst" and len(kaart["items"]) >= 3
 eerste = len(aantal)
-b.top40(bron, {"max_tekens_kop": 105, "_oud": {}})        # tweede run: alles uit het bewaarbestand
+b.top40(bron, {"max_tekens_kop": 105, "_oud": {}, "_vandaag": dt.date(2026, 11, 30)})        # tweede run: alles uit het bewaarbestand
 assert len(aantal) == eerste, "jaren mogen niet opnieuw opgehaald worden"
 # 429: stopt netjes en bewaart wat er al was
 def te_druk(j):
     raise b.TeDruk("429")
 b.haal_top40_jaar = te_druk
-b.top40(bron, {"max_tekens_kop": 105, "_oud": {}})
+b.top40(bron, {"max_tekens_kop": 105, "_oud": {}, "_vandaag": dt.date(2026, 11, 30)})
 print("alles goed")

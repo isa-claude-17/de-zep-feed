@@ -15,6 +15,8 @@ GitHub haalt elk kwartier alle bronnen op en publiceert één klein bestand,
 | `site/index.html` | Preview van het scherm. Toont de live feed in het nieuwe Matchday-ontwerp (13 seconden per scherm; het nieuwe scherm schuift van boven over het vorige en de koppen vallen erover). Weer en uitspraak staan nog in het oude ontwerp. |
 | `site/ontwerp.js` | De goedgekeurde tekeningen, kleuren en tellers per kaart, gegenereerd uit het ontwerpcanvas. Niet met de hand aanpassen. |
 | `test_top40.py` | Snelle controle van de Top 40-verwerking met nagemaakte Wikipedia-tabellen (`python test_top40.py`). |
+| `site/weer_ontwerp.js` | De vier weerachtergronden (regen, zon, sneeuw, nacht) en de weericonen, gegenereerd uit het ontwerpcanvas. Niet met de hand aanpassen. |
+| `test_weer.py` | Controle van de weerkaart met een nagemaakt Open-Meteo-antwoord (`python test_weer.py`). |
 | `.github/workflows/bouw-feed.yml` | Draait elk kwartier, na elke wijziging, of met de knop "Run workflow". |
 
 ## Adressen
