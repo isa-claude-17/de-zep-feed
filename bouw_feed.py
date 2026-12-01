@@ -47,6 +47,19 @@ def haal_op(adres: str) -> bytes:
         return r.read()
 
 
+# Emoji en andere plaatjes-tekens kan het bord niet tonen; ESPN gebruikt "--" als gedachtestreepje.
+EMOJI = re.compile(
+    "[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U00002B00-\U00002BFF\U0000FE00-\U0000FE0F"
+    "\U0000200D\U000020E3\U00002190-\U000021FF\U00002300-\U000023FF]+"
+)
+
+
+def schoon_kop(tekst: str) -> str:
+    tekst = EMOJI.sub("", tekst)
+    tekst = re.sub(r"\s+--+\s+", " – ", tekst)
+    return " ".join(tekst.split())
+
+
 def kort_in(tekst: str, max_tekens: int) -> str:
     tekst = " ".join(tekst.split())              # rare witruimte weg
     if len(tekst) <= max_tekens:
@@ -63,7 +76,7 @@ def rss(bron, inst):
     weg = {c.strip().lower() for c in bron.get("zonder_categorie", [])}
     items, overgeslagen = [], 0
     for item in root.iter("item"):
-        titel = (item.findtext("title") or "").strip()
+        titel = schoon_kop((item.findtext("title") or "").strip())
         datum = item.findtext("pubDate")
         if not titel:
             continue
