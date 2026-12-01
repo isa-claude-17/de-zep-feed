@@ -51,13 +51,14 @@ bronnen:
     url: https://feeds.nos.nl/nossportformule1
     aan: true
 
-  # NFL / American football (ESPN, Engelstalig), aan sinds 1 dec. Staat direct na F1.
-  # De feed heeft geen categorieën; emoji en " -- " in de koppen worden in bouw_feed.py opgeschoond.
+  # NFL / American football (CBS Sports, Engelstalig), aan sinds 1 dec. Staat direct na F1.
+  # ESPN stuurde de GitHub-server een lege pagina, daarom CBS Sports. Emoji en " -- " in de koppen
+  # worden in bouw_feed.py opgeschoond.
   - id: nfl
     type: rss
     naam: NFL
     kleur: "#FF8A94"         # zalmrood (alleen een reserve, de echte kleuren staan in de preview)
-    url: https://www.espn.com/espn/rss/nfl/news
+    url: https://www.cbssports.com/rss/headlines/nfl/
     aan: true
 
   - id: nieuws
