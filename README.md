@@ -19,6 +19,7 @@ GitHub haalt elk kwartier alle bronnen op en publiceert één klein bestand,
 | `test_weer.py` | Controle van de weerkaart met een nagemaakt Open-Meteo-antwoord (`python test_weer.py`). |
 | `.github/workflows/bouw-feed.yml` | Draait elk kwartier, na elke wijziging, of met de knop "Run workflow". |
 | `.github/workflows/hartslag.yml` | Kijkt elke week en maakt na 30 dagen stilte een kleine commit, zodat GitHub de geplande feed niet na 60 dagen uitzet. |
+| `test_p2000.py` | Controleert het 112-filter: plaatsen, ambulance alleen A1, dubbele meldingen (`python test_p2000.py`). |
 | `test_volgorde.py` | Controleert dat sportschermen en On this day-schermen niet achter elkaar staan (`python test_volgorde.py`). |
 
 ## Adressen

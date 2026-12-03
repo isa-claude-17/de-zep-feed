@@ -147,6 +147,19 @@ bronnen:
     url: https://www.casino.org/news/feed/
     aan: true
 
+  # 112-meldingen (P2000) uit de regiofeed van alarmeringen.nl, Hollands Midden (3 dec).
+  # Brandweer, politie en traumaheli altijd; ambulance alleen spoedritten (A1).
+  # Alleen de plaatsen hieronder (zoals in de adressen van alarmeringen.nl). Meldingen blijven
+  # max_uren  op het scherm staan, ook als ze al uit de feed van de site zijn verdwenen.
+  - id: p2000
+    type: p2000
+    naam: "112"
+    kleur: "#FF5A3C"
+    url: https://alarmeringen.nl/feeds/region/hollands-midden.rss
+    plaatsen: [alphen-aan-den-rijn, koudekerk-aan-den-rijn, leiderdorp, hazerswoude-dorp, hazerswoude-rijndijk, leiden]
+    max_uren: 24
+    aan: true
+
   # NFL / American football (CBS Sports, Engelstalig), aan sinds 1 dec.
   # ESPN stuurde de GitHub-server een lege pagina, daarom CBS Sports. Emoji en " -- " in de koppen
   # worden in bouw_feed.py opgeschoond.

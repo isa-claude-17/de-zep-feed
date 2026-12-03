@@ -522,12 +522,83 @@ def weer(bron, inst):
     return bouw_weer(json.loads(haal_op(url)), bron)
 
 
+# ── 112-meldingen (P2000 via alarmeringen.nl) ────────────────
+# De regiofeed heeft de laatste 50 meldingen van de hele regio (vaak maar een paar uur).
+# We houden alleen de plaatsen uit bronnen.yaml, laten de ambulance weg behalve spoedritten (A1),
+# en onthouden meldingen van eerdere runs tot  max_uren  oud, zodat het scherm niet leeg raakt.
+# Op het scherm komt de omschrijving van de site ("Woningbrand op Sterkenburg in Alphen aan den Rijn"):
+# met straat, zonder huisnummer.
+
+_P2000_PLAATS = re.compile(r"/hollands-midden/([a-z0-9-]+)/", re.I)
+
+
+def _p2000_plaats(link, omschrijving):
+    m = _P2000_PLAATS.search(link or "")
+    if m:
+        return m.group(1).lower()
+    m = re.search(r"\bin ([A-Z][\w' -]+)$", omschrijving or "")     # reserve: "... in Leiden"
+    return re.sub(r"[^a-z0-9]+", "-", m.group(1).lower()).strip("-") if m else ""
+
+
+def _p2000_netjes(tekst):
+    tekst = " ".join(tekst.split())
+    for oud, nieuw in ((" Aan Den ", " aan den "), (" Aan De ", " aan de "), (" Aan ", " aan "),
+                       ("Ijssel", "IJssel"), (" Op ", " op "), (" De ", " de ")):
+        tekst = tekst.replace(oud, nieuw)
+    return tekst
+
+
+def p2000_items(xml_bytes, plaatsen, grens):
+    """Geeft [{t, ts}] van de meldingen die we willen tonen, nieuwste eerst, zonder dubbele."""
+    root = ET.fromstring(xml_bytes)
+    plaatsen = {p.lower() for p in plaatsen}
+    uit = {}
+    for item in root.iter("item"):
+        titel = (item.findtext("title") or "").strip().lower()
+        oms = _p2000_netjes((item.findtext("description") or "").strip())
+        link = item.findtext("link") or ""
+        datum = item.findtext("pubDate")
+        ts = int(parsedate_to_datetime(datum).timestamp()) if datum else 0
+        if not oms or " " not in oms or ts < grens:
+            continue                                   # "Brandweer" of "Ambulance" zonder meer: niets te zien
+        if titel.startswith("gaarne contact") or titel.startswith("passage ambulance"):
+            continue
+        if oms.lower().startswith("ambulance") and not titel.startswith("a1"):
+            continue                                   # ambulance alleen bij spoed (A1)
+        if plaatsen and _p2000_plaats(link, oms) not in plaatsen:
+            continue
+        if oms not in uit or ts > uit[oms]:            # zelfde melding meerdere keren (meer eenheden)
+            uit[oms] = ts
+    return [{"t": t, "ts": ts} for t, ts in sorted(uit.items(), key=lambda x: -x[1])]
+
+
+def p2000(bron, inst):
+    grens = time.time() - float(bron.get("max_uren", 24)) * 3600
+    max_tekens = bron.get("max_tekens_kop", inst["max_tekens_kop"])
+    nieuw = p2000_items(haal_op(bron["url"]), bron.get("plaatsen", []), grens)
+    # meldingen van eerdere runs erbij, zolang ze niet te oud zijn
+    vorige = inst.get("_oud", {}).get(bron["id"]) or {}
+    alles = {i["t"]: i["ts"] for i in vorige.get("items", []) if i.get("ts", 0) >= grens}
+    for i in nieuw:
+        alles[i["t"]] = max(i["ts"], alles.get(i["t"], 0))
+    items = [{"t": kort_in(t, max_tekens), "ts": ts} for t, ts in sorted(alles.items(), key=lambda x: -x[1])]
+    print(f"    {len(nieuw)} melding(en) in deze run, {len(items)} in de afgelopen {bron.get('max_uren', 24)} uur")
+    koppen = int(bron.get("koppen", inst.get("koppen", 4)))
+    kaart = {"type": "nieuws", "id": bron["id"], "naam": bron["naam"], "kleur": bron.get("kleur", "#FFFFFF"),
+             "items": items[:koppen], "koppen": koppen}
+    regels = bron.get("regels", inst.get("regels"))
+    if regels:
+        kaart["regels"] = int(regels)
+    return kaart
+
+
 OPHALERS = {
     "rss": rss,
     "uitspraken": uitspraken,
     "weer": weer,
     "opdezedag": opdezedag,
     "top40": top40,
+    "p2000": p2000,
 }
 
 
