@@ -18,6 +18,8 @@ GitHub haalt elk kwartier alle bronnen op en publiceert één klein bestand,
 | `site/weer_ontwerp.js` | De vier weerachtergronden (regen, zon, sneeuw, nacht) en de weericonen, gegenereerd uit het ontwerpcanvas. Niet met de hand aanpassen. |
 | `test_weer.py` | Controle van de weerkaart met een nagemaakt Open-Meteo-antwoord (`python test_weer.py`). |
 | `.github/workflows/bouw-feed.yml` | Draait elk kwartier, na elke wijziging, of met de knop "Run workflow". |
+| `.github/workflows/hartslag.yml` | Kijkt elke week en maakt na 30 dagen stilte een kleine commit, zodat GitHub de geplande feed niet na 60 dagen uitzet. |
+| `test_volgorde.py` | Controleert dat sportschermen en On this day-schermen niet achter elkaar staan (`python test_volgorde.py`). |
 
 ## Adressen
 

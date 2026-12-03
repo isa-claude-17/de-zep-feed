@@ -13,6 +13,11 @@ instellingen:
 
 bronnen:
 
+  # De volgorde in dit bestand is de volgorde van de schermen (gehusseld op 3 dec).
+  # Houd bij het schuiven aan: nooit twee sportschermen achter elkaar (schaatsen, wielrennen,
+  # voetbal, ajax, f1, nfl) en nooit twee On this day-schermen achter elkaar. Dat geldt ook
+  # van het laatste scherm terug naar het eerste. test_volgorde.py controleert dit.
+
   # Weer via Open-Meteo (gratis, zonder sleutel). Plaats en coördinaten hier aanpassen.
   - id: weer
     type: weer
@@ -22,72 +27,11 @@ bronnen:
     lon: 4.66
     aan: true
 
-  - id: schaatsen
-    type: rss
-    naam: Schaatsen
-    kleur: "#4FC3F7"         # lichtblauw
-    url: https://feeds.nos.nl/nossportschaatsen
-    aan: true
-
-  - id: wielrennen
-    type: rss
-    naam: Wielrennen
-    kleur: "#FFB300"         # geel/oranje
-    url: https://feeds.nos.nl/nossportwielrennen
-    aan: true
-
   - id: voetbal
     type: rss
     naam: Voetbal
     kleur: "#E53935"
     url: https://feeds.nos.nl/nosvoetbal
-    aan: true
-
-  # Ajax-nieuws (VoetbalPrimeur, tag Ajax), aan sinds 1 dec. Staat direct na NOS Voetbal.
-  # Alleen nieuws, breaking news, transfernieuws en wedstrijdverslagen (keuze Isabelle, 1 dec):
-  # opinie, reacties en video's (links met /videos/, categorie Algemeen) laten we weg.
-  # Het label Feyenoord doet niet mee: wat overblijft na dit filter staat erin.
-  - id: ajax
-    type: rss
-    naam: Ajax
-    kleur: "#E53935"         # rood (alleen een reserve, de echte kleuren staan in de preview)
-    url: https://www.voetbalprimeur.nl/feed/news.xml?tagPath=%2Fclubs%2Fajax
-    zonder_categorie: [Opinie, Reactie, Algemeen]
-    zonder_link: [/videos/]
-    aan: true
-
-  # Formule 1 (NOS), aan sinds 29 nov. Staat bewust na voetbal; de volgorde bekijken we later nog.
-  - id: f1
-    type: rss
-    naam: Formule 1
-    kleur: "#FF7A1A"         # oranje (alleen een reserve, de echte kleuren staan in de preview)
-    url: https://feeds.nos.nl/nossportformule1
-    aan: true
-
-  # NFL / American football (CBS Sports, Engelstalig), aan sinds 1 dec. Staat direct na F1.
-  # ESPN stuurde de GitHub-server een lege pagina, daarom CBS Sports. Emoji en " -- " in de koppen
-  # worden in bouw_feed.py opgeschoond.
-  - id: nfl
-    type: rss
-    naam: NFL
-    kleur: "#FF8A94"         # zalmrood (alleen een reserve, de echte kleuren staan in de preview)
-    url: https://www.cbssports.com/rss/headlines/nfl/
-    # CBS zet er ook gokreclame en wedtips tussen; koppen met een van deze woorden slaan we over
-    zonder_woorden: [promo code, bonus code, bonus bets, betting, odds, picks, parlay, best bets, prop bets, fantasy football rankings]
-    aan: true
-
-  - id: nieuws
-    type: rss
-    naam: Nieuws
-    kleur: "#90A4AE"
-    url: https://feeds.nos.nl/nosnieuwsalgemeen
-    aan: true
-
-  - id: nasa
-    type: rss
-    naam: NASA
-    kleur: "#90A4AE"
-    url: https://www.nasa.gov/news-release/feed/
     aan: true
 
   # Satire. Weinig berichten per dag maar lange koppen, dus minder koppen met meer regels.
@@ -106,11 +50,17 @@ bronnen:
     zonder_categorie: [Advertorial, Campagne]
     aan: true
 
+  - id: schaatsen
+    type: rss
+    naam: Schaatsen
+    kleur: "#4FC3F7"         # lichtblauw
+    url: https://feeds.nos.nl/nossportschaatsen
+    aan: true
+
   # On this day (onthisday.com, Engelstalig). Elke feed heeft één bericht per dag, dus de server
   # haalt hem maar één keer per dag op. Van de 8 tot 10 regels kiest hij er 5, gelijkmatig
   # verdeeld van oud naar nieuw. Met  europa: true  komen regels met een Europees woord
   # (of Nederland/België) eerst; staat nu uit omdat bekende Amerikanen dan wegvallen.
-  # De volgorde van de schermen is de volgorde in dit bestand.
   - id: gebeurd
     type: opdezedag
     soort: gebeurd
@@ -121,24 +71,35 @@ bronnen:
     max_tekens_kop: 105
     aan: true
 
-  - id: geboren
-    type: opdezedag
-    soort: geboren
-    naam: On this day - born
-    url: https://www.onthisday.com/rss/famous-birthdays.xml
-    koppen: 5
-    regels: 2
-    max_tekens_kop: 105
+  - id: nieuws
+    type: rss
+    naam: Nieuws
+    kleur: "#90A4AE"
+    url: https://feeds.nos.nl/nosnieuwsalgemeen
     aan: true
 
-  - id: overleden
-    type: opdezedag
-    soort: overleden
-    naam: On this day - died
-    url: https://www.onthisday.com/rss/famous-deaths.xml
-    koppen: 5
-    regels: 2
-    max_tekens_kop: 105
+  # Formule 1 (NOS), aan sinds 29 nov.
+  - id: f1
+    type: rss
+    naam: Formule 1
+    kleur: "#FF7A1A"         # oranje (alleen een reserve, de echte kleuren staan in de preview)
+    url: https://feeds.nos.nl/nossportformule1
+    aan: true
+
+  - id: uitspraak
+    type: uitspraken
+    naam: Uitspraak van de dag
+    kleur: "#F5F5F5"
+    # Google Sheet "Sportscherm – uitspraken van de dag" (eerste tabblad als CSV)
+    url: https://docs.google.com/spreadsheets/d/11e4tsVDh_-3qzh9QFzE5Clhpy5-zk5zEwQG-73yZY0w/export?format=csv
+    bestand: uitspraken.csv  # reserve als de Sheet even niet bereikbaar is
+    aan: true
+
+  - id: wielrennen
+    type: rss
+    naam: Wielrennen
+    kleur: "#FFB300"         # geel/oranje
+    url: https://feeds.nos.nl/nossportwielrennen
     aan: true
 
   # Nummer 1-hits van de Nederlandse Top 40 op deze dag, uit de jaarlijsten op nl.wikipedia.org
@@ -155,6 +116,29 @@ bronnen:
     jaren_per_run: 12   # per run maximaal zoveel Wikipedia-pagina's; de rest volgt bij de volgende run
     aan: true
 
+  # Ajax-nieuws (VoetbalPrimeur, tag Ajax), aan sinds 1 dec.
+  # Alleen nieuws, breaking news, transfernieuws en wedstrijdverslagen (keuze Isabelle, 1 dec):
+  # opinie, reacties en video's (links met /videos/, categorie Algemeen) laten we weg.
+  # Het label Feyenoord doet niet mee: wat overblijft na dit filter staat erin.
+  - id: ajax
+    type: rss
+    naam: Ajax
+    kleur: "#E53935"         # rood (alleen een reserve, de echte kleuren staan in de preview)
+    url: https://www.voetbalprimeur.nl/feed/news.xml?tagPath=%2Fclubs%2Fajax
+    zonder_categorie: [Opinie, Reactie, Algemeen]
+    zonder_link: [/videos/]
+    aan: true
+
+  - id: geboren
+    type: opdezedag
+    soort: geboren
+    naam: On this day - born
+    url: https://www.onthisday.com/rss/famous-birthdays.xml
+    koppen: 5
+    regels: 2
+    max_tekens_kop: 105
+    aan: true
+
   # iGaming-nieuws (Engelstalig, casino.org). Ontwerp en bron zijn goedgekeurd (30 nov).
   - id: casino
     type: rss
@@ -163,11 +147,31 @@ bronnen:
     url: https://www.casino.org/news/feed/
     aan: true
 
-  - id: uitspraak
-    type: uitspraken
-    naam: Uitspraak van de dag
-    kleur: "#F5F5F5"
-    # Google Sheet "Sportscherm – uitspraken van de dag" (eerste tabblad als CSV)
-    url: https://docs.google.com/spreadsheets/d/11e4tsVDh_-3qzh9QFzE5Clhpy5-zk5zEwQG-73yZY0w/export?format=csv
-    bestand: uitspraken.csv  # reserve als de Sheet even niet bereikbaar is
+  # NFL / American football (CBS Sports, Engelstalig), aan sinds 1 dec.
+  # ESPN stuurde de GitHub-server een lege pagina, daarom CBS Sports. Emoji en " -- " in de koppen
+  # worden in bouw_feed.py opgeschoond.
+  - id: nfl
+    type: rss
+    naam: NFL
+    kleur: "#FF8A94"         # zalmrood (alleen een reserve, de echte kleuren staan in de preview)
+    url: https://www.cbssports.com/rss/headlines/nfl/
+    # CBS zet er ook gokreclame en wedtips tussen; koppen met een van deze woorden slaan we over
+    zonder_woorden: [promo code, bonus code, bonus bets, betting, odds, picks, parlay, best bets, prop bets, fantasy football rankings]
+    aan: true
+
+  - id: nasa
+    type: rss
+    naam: NASA
+    kleur: "#90A4AE"
+    url: https://www.nasa.gov/news-release/feed/
+    aan: true
+
+  - id: overleden
+    type: opdezedag
+    soort: overleden
+    naam: On this day - died
+    url: https://www.onthisday.com/rss/famous-deaths.xml
+    koppen: 5
+    regels: 2
+    max_tekens_kop: 105
     aan: true

@@ -1,0 +1,40 @@
+name: Hartslag
+
+# GitHub zet geplande workflows in een openbare repo uit na 60 dagen zonder activiteit.
+# Dan zou het scherm geen nieuwe feed meer krijgen. Deze workflow kijkt elke week hoe oud
+# de laatste commit is en maakt na 30 dagen stilte zelf een kleine commit.
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"     # elke maandagochtend (UTC)
+  workflow_dispatch:
+    inputs:
+      forceer:
+        description: "Nu meteen een commit maken (om te testen)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  hartslag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit na 30 dagen stilte
+        env:
+          FORCEER: ${{ inputs.forceer }}
+        run: |
+          dagen=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          echo "laatste commit: $dagen dag(en) geleden"
+          if [ "$dagen" -lt 30 ] && [ "$FORCEER" != "true" ]; then
+            echo "nog niets nodig"
+            exit 0
+          fi
+          date -u +"laatste hartslag: %Y-%m-%d %H:%M UTC" > .github/hartslag.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/hartslag.txt
+          git commit -m "Hartslag: houdt de geplande feed actief"
+          git push
