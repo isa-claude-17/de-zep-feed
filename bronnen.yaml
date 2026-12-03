@@ -133,6 +133,8 @@ bronnen:
     type: opdezedag
     soort: geboren
     naam: On this day - born
+    # eigen jarigen uit de Google Sheet bovenaan; de link staat in het GitHub-secret VERJAARDAGEN_SHEET
+    verjaardagen: true
     url: https://www.onthisday.com/rss/famous-birthdays.xml
     koppen: 5
     regels: 2

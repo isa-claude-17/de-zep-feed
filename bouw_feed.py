@@ -18,6 +18,7 @@ import hashlib
 import html
 import io
 import json
+import os
 import random
 import re
 import sys
@@ -592,6 +593,81 @@ def p2000(bron, inst):
     return kaart
 
 
+# ── eigen verjaardagen op "On this day - born" ───────────────
+# De namen staan in een Google Sheet (kolommen naam, dag, maand). De link staat niet in deze
+# openbare repo, maar in het GitHub-secret VERJAARDAGEN_SHEET. Wie vandaag jarig is, komt
+# bovenaan de kaart en neemt de plek in van een bekende jarige. Elke run kijkt opnieuw, ook als
+# de bekende namen van vandaag al binnen waren. Print hier nooit de link of namen uit de Sheet.
+
+def lees_verjaardagen(tekst):
+    """Geeft [(naam, dag, maand)] uit de CSV. Onvolledige regels slaan we over."""
+    lezer = csv.DictReader(io.StringIO(tekst))
+    lezer.fieldnames = [(v or "").strip().lower() for v in (lezer.fieldnames or [])]
+    if not {"naam", "dag", "maand"} <= set(lezer.fieldnames):
+        raise ValueError("kolommen naam, dag en maand niet gevonden")     # bijv. een inlogpagina
+    uit, fout = [], 0
+    for r in lezer:
+        naam = " ".join((r.get("naam") or "").split())
+        if not naam:
+            continue
+        try:
+            dag = int((r.get("dag") or "").strip())
+            m = (r.get("maand") or "").strip().lower()
+            maand = MAANDEN[m] if m in MAANDEN else int(m)
+            dt.date(2028, maand, dag)                    # schrikkeljaar: 29 februari mag
+        except ValueError:
+            fout += 1
+            continue
+        uit.append((naam, dag, maand))
+    if fout:
+        print(f"    {fout} regel(s) in de verjaardagen-Sheet zonder geldige datum")
+    return uit
+
+
+def jarigen(lijst, vandaag):
+    dagen = {(vandaag.day, vandaag.month)}
+    morgen = vandaag + dt.timedelta(days=1)
+    if (vandaag.month, vandaag.day) == (2, 28) and morgen.month == 3:
+        dagen.add((29, 2))                               # geen schrikkeljaar: vier het op de 28e
+    return [naam for naam, dag, maand in lijst if (dag, maand) in dagen]
+
+
+def csv_adres(link):
+    """Maakt van de gewone deellink van een Google Sheet het adres van de CSV-versie."""
+    m = re.search(r"docs\.google\.com/spreadsheets/d/([\w-]+)", link)
+    return f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=csv" if m else link
+
+
+def met_verjaardagen(kaart, bron, inst):
+    from zoneinfo import ZoneInfo
+    vandaag = inst.get("_vandaag") or dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+    bekend = kaart.get("bekend", kaart["items"])        # de bekende namen, zonder de eigen jarigen
+    namen = []
+    link = (inst.get("_verjaardagen") or os.environ.get("VERJAARDAGEN_SHEET", "")).strip()
+    if not link:
+        print("    geen VERJAARDAGEN_SHEET ingesteld, alleen bekende namen")
+    else:
+        try:
+            lijst = lees_verjaardagen(haal_op(csv_adres(link)).decode("utf-8-sig"))
+            namen = jarigen(lijst, vandaag)
+            print(f"    {len(lijst)} verjaardagen in de Sheet, {len(namen)} vandaag jarig")
+        except Exception as e:
+            # alleen het soort fout: de melding zelf kan de link bevatten
+            print(f"!!  verjaardagen-Sheet niet gelezen ({type(e).__name__}); is hij gedeeld via de link?")
+            vorige = inst.get("_oud", {}).get(bron["id"]) or {}
+            if vorige.get("jarig_op") == str(vandaag):
+                namen = vorige.get("jarig", [])
+    plekken = int(kaart.get("koppen", bron.get("koppen", 5)))
+    namen = namen[:plekken]
+    eigen = [{"j": "JARIG", "t": f"Hiep hiep hoera, {n}!"} for n in namen]
+    over = plekken - len(eigen)
+    nieuw = {k: v for k, v in kaart.items() if k not in ("bekend", "jarig", "jarig_op")}
+    nieuw["items"] = eigen + (spreid(bekend, over) if over else [])
+    if eigen:
+        nieuw.update(bekend=bekend, jarig=namen, jarig_op=str(vandaag))
+    return nieuw
+
+
 OPHALERS = {
     "rss": rss,
     "uitspraken": uitspraken,
@@ -633,6 +709,8 @@ def main(config_pad="bronnen.yaml"):
             fouten += 1
             print(f"!!  {bron['id']} mislukt: {e}")
             kaart = oud.get(bron["id"])
+        if kaart and bron.get("verjaardagen"):
+            kaart = met_verjaardagen(kaart, bron, inst)
         if kaart:
             kaarten.append(kaart)
 

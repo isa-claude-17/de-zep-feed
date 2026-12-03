@@ -33,6 +33,9 @@ jobs:
           curl -fsSL https://isa-claude-17.github.io/de-zep-feed/feed.json -o site/feed.json || echo "geen vorige feed.json"
           curl -fsSL https://isa-claude-17.github.io/de-zep-feed/top40_cache.json -o site/top40_cache.json || echo "nog geen top40_cache.json"
       - run: python bouw_feed.py
+        env:
+          # link naar de verjaardagen-Sheet; staat als secret, dus niet in deze openbare repo
+          VERJAARDAGEN_SHEET: ${{ secrets.VERJAARDAGEN_SHEET }}
       - name: Toon feed.json in het logboek
         run: python -m json.tool site/feed.json
       - uses: actions/configure-pages@v5
