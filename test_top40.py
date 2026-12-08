@@ -43,4 +43,11 @@ def te_druk(j):
     raise b.TeDruk("429")
 b.haal_top40_jaar = te_druk
 b.top40(bron, {"max_tekens_kop": 105, "_oud": {}, "_vandaag": dt.date(2026, 11, 30)})
+# elke dag andere jaren: 5 stuks, oud naar nieuw, de hele dag gelijk, en niet steeds 1965
+alle = [(j, "a", "t") for j in range(1965, 2026)]
+dagen = [[h[0] for h in b.jaren_van_de_dag(alle, 5, dt.date(2026, 12, 9) + dt.timedelta(days=i))] for i in range(60)]
+assert all(len(d) == 5 and d == sorted(d) for d in dagen)
+assert b.jaren_van_de_dag(alle, 5, dt.date(2026, 12, 9)) == b.jaren_van_de_dag(alle, 5, dt.date(2026, 12, 9))
+assert sum(1965 in d for d in dagen) <= 8 and len({j for d in dagen for j in d}) > 55
+print("voorbeeld komende dagen:", dagen[:4])
 print("alles goed")

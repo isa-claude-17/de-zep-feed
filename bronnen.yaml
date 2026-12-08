@@ -103,8 +103,8 @@ bronnen:
     aan: true
 
   # Nummer 1-hits van de Nederlandse Top 40 op deze dag, uit de jaarlijsten op nl.wikipedia.org
-  # (per jaar een tabel met de weekdatum). De kaart wordt één keer per dag gebouwd en kiest 5 jaren
-  # gelijkmatig verspreid van oud naar nieuw. De jaren die binnen zijn worden bewaard (site/top40_cache.json), dus elke run haalt er maar een paar op.
+  # (per jaar een tabel met de weekdatum). De kaart kiest elke dag 5 andere jaren,
+  # verdeeld van oud naar nieuw. De jaren die binnen zijn worden bewaard (site/top40_cache.json), dus elke run haalt er maar een paar op.
   - id: top40
     type: top40
     naam: Top 40 nummer 1

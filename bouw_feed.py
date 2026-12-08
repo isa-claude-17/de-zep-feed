@@ -230,7 +230,7 @@ def opdezedag(bron, inst):
 # Bron: de jaarlijsten op nl.wikipedia.org (Lijst van nummer 1-hits in de Nederlandse Top 40 in <jaar>).
 # Per jaar staat daar de datum van elke weeklijst (zaterdag) met artiest en titel. De kaart wordt
 # één keer per dag gebouwd: voor vandaag zoeken we per jaar welke hit in die week op 1 stond en
-# kiezen er gelijkmatig verspreid 5 uit.
+# kiezen elke dag andere jaren, verdeeld van oud naar nieuw.
 
 MAANDEN = {m: i + 1 for i, m in enumerate(
     "januari februari maart april mei juni juli augustus september oktober november december".split())}
@@ -375,6 +375,21 @@ def top40_op_dag(per_jaar, vandaag):
     return uit
 
 
+def jaren_van_de_dag(hits, n, vandaag):
+    """Verdeelt de jaren in n tijdvakken en kiest uit elk vak elke dag een ander jaar. Binnen een
+    vak komt elk jaar aan de beurt voor er een terugkomt; de lijst blijft van oud naar nieuw."""
+    if len(hits) <= n:
+        return list(hits)
+    uit = []
+    for i in range(n):
+        vak = hits[i * len(hits) // n:(i + 1) * len(hits) // n]
+        ronde, plek = divmod(vandaag.toordinal(), len(vak))
+        volgorde = list(range(len(vak)))
+        random.Random(f"top40-{i}-{ronde}").shuffle(volgorde)
+        uit.append(vak[volgorde[plek]])
+    return uit
+
+
 def top40(bron, inst):
     from zoneinfo import ZoneInfo
     vandaag = inst.get("_vandaag") or dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()   # _vandaag alleen voor de test
@@ -404,7 +419,7 @@ def top40(bron, inst):
         raise ValueError(f"nog te weinig hits ({len(hits)}), cache heeft {len(cache)} jaren")
     print(f"    {len(cache)} jaren in het bewaarbestand, {len(ontbreekt) - min(len(ontbreekt), int(bron.get('jaren_per_run', 12)))} nog te halen")
     n = bron.get("koppen", 5)
-    keuze = spreid(hits, n)
+    keuze = jaren_van_de_dag(hits, n, vandaag)
     max_tekens = bron.get("max_tekens_kop", inst["max_tekens_kop"])
     kaart = {
         "type": "lijst", "id": bron["id"], "naam": bron["naam"],
