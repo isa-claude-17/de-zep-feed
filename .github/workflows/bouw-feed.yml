@@ -36,6 +36,8 @@ jobs:
         env:
           # link naar de verjaardagen-Sheet; staat als secret, dus niet in deze openbare repo
           VERJAARDAGEN_SHEET: ${{ secrets.VERJAARDAGEN_SHEET }}
+          # link naar de vragen-Sheet van de Thuispubquiz; ook een secret, want er staan persoonlijke vragen in
+          VRAGEN_SHEET: ${{ secrets.VRAGEN_SHEET }}
       - name: Toon feed.json in het logboek
         run: python -m json.tool site/feed.json
       - uses: actions/configure-pages@v5

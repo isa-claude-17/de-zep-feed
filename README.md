@@ -20,6 +20,7 @@ GitHub haalt elk kwartier alle bronnen op en publiceert één klein bestand,
 | `.github/workflows/bouw-feed.yml` | Draait elk kwartier, na elke wijziging, of met de knop "Run workflow". |
 | `.github/workflows/hartslag.yml` | Kijkt elke week en maakt na 30 dagen stilte een kleine commit, zodat GitHub de geplande feed niet na 60 dagen uitzet. |
 | `test_p2000.py` | Controleert het 112-filter: plaatsen, ambulance alleen A1, dubbele meldingen (`python test_p2000.py`). |
+| `vragen.csv`, `test_vragen.py` | Reservevragen voor de Thuispubquiz (alleen algemene vragen). De echte lijst staat in een Google Sheet; de link zit in het GitHub-secret `VRAGEN_SHEET`. Test: `python test_vragen.py`. |
 | `test_verjaardagen.py` | Controleert de eigen jarigen op "On this day - born" met verzonnen namen (`python test_verjaardagen.py`). De link naar de Sheet staat in het GitHub-secret `VERJAARDAGEN_SHEET`. |
 | `test_volgorde.py` | Controleert dat sportschermen en On this day-schermen niet achter elkaar staan (`python test_volgorde.py`). |
 

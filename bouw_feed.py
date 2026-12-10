@@ -608,6 +608,69 @@ def p2000(bron, inst):
     return kaart
 
 
+# ── Thuispubquiz: de vraag van de dag ────────────────────────
+# De vragen staan in een Google Sheet (kolommen vraag, soort, tonen). Alleen rijen met tonen = ja
+# doen mee. De link staat niet in deze openbare repo, maar in het GitHub-secret VRAGEN_SHEET (de
+# Sheet staat ook persoonlijke vragen en rijen met tonen = nee). Is er geen link of lukt het lezen
+# niet, dan gebruiken we vragen.csv: daar staan alleen algemene vragen in. Elke dag één vraag, de
+# hele dag dezelfde. Print hier nooit de link of vragen uit de Sheet.
+
+def lees_vragen(tekst):
+    """Geeft de vragen uit de CSV die op tonen = ja staan, zonder dubbele."""
+    lezer = csv.DictReader(io.StringIO(tekst))
+    lezer.fieldnames = [(v or "").strip().lower() for v in (lezer.fieldnames or [])]
+    if not {"vraag", "tonen"} <= set(lezer.fieldnames):
+        raise ValueError("kolommen vraag en tonen niet gevonden")          # bijv. een inlogpagina
+    uit, gezien = [], set()
+    for r in lezer:
+        vraag = " ".join((r.get("vraag") or "").split())
+        if not vraag or (r.get("tonen") or "").strip().lower() != "ja" or vraag.lower() in gezien:
+            continue
+        gezien.add(vraag.lower())
+        uit.append(vraag)
+    if not uit:
+        raise ValueError("geen vragen met tonen = ja")
+    return uit
+
+
+def kies_vraag(vragen, vandaag):
+    """Elke dag een andere vraag, in willekeurige volgorde: elke "ronde" van len(vragen) dagen is een
+    eigen schudding, dus geen herhaling tot alles één keer geweest is."""
+    ronde, plek = divmod(vandaag.toordinal(), len(vragen))
+    volgorde = list(range(len(vragen)))
+    random.Random(f"vragen-{ronde}").shuffle(volgorde)
+    return vragen[volgorde[plek]]
+
+
+def vragen(bron, inst):
+    from zoneinfo import ZoneInfo
+    vandaag = inst.get("_vandaag") or dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+    link = (inst.get("_vragen") or os.environ.get("VRAGEN_SHEET", "")).strip()
+    lijst = None
+    if link:
+        try:
+            lijst = lees_vragen(haal_op(csv_adres(link)).decode("utf-8-sig"))
+            print(f"    {len(lijst)} vragen uit de Sheet")
+        except Exception as e:
+            # alleen het soort fout: de melding zelf kan de link bevatten
+            print(f"!!  vragen-Sheet niet gelezen ({type(e).__name__}); is hij gedeeld via de link?")
+            vorige = inst.get("_oud", {}).get(bron["id"]) or {}
+            if vorige.get("dag") == str(vandaag) and vorige.get("tekst"):
+                return vorige            # de vraag van vandaag blijft staan, ook al ligt de Sheet even plat
+    else:
+        print("    geen VRAGEN_SHEET ingesteld, alleen de algemene vragen uit vragen.csv")
+    if lijst is None:
+        lijst = lees_vragen(haal_op(bron["bestand"]).decode("utf-8-sig"))
+    return {
+        "type": "vraag",
+        "id": bron["id"],
+        "naam": bron["naam"],
+        "tekst": kies_vraag(lijst, vandaag),
+        "dag": str(vandaag),
+    }
+
+
+
 # ── eigen verjaardagen op "On this day - born" ───────────────
 # De namen staan in een Google Sheet (kolommen naam, dag, maand). De link staat niet in deze
 # openbare repo, maar in het GitHub-secret VERJAARDAGEN_SHEET. Wie vandaag jarig is, komt
@@ -690,6 +753,7 @@ OPHALERS = {
     "opdezedag": opdezedag,
     "top40": top40,
     "p2000": p2000,
+    "vragen": vragen,
 }
 
 
